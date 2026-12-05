@@ -11,24 +11,24 @@
   <icon type="stock">preferences-bluetooth</icon>
   <name>Bluetooth Indicator</name>
   <summary>Connect and disconnect paired Bluetooth devices</summary>
+  <description>
+    <p>Based on upstream work by elementary, Inc.</p>
+  </description>
 
   <screenshots>
     <screenshot type="default">
-      <image>https://raw.githubusercontent.com/elementary/panel-bluetooth/8.0.0/data/screenshot.png</image>
+      <image>https://raw.githubusercontent.com/oculus-desktop/oculus-desktop/HEAD/data/screenshot.png</image>
     </screenshot>
   </screenshots>
 
-  <url type="bugtracker">https://github.com/elementary/panel-bluetooth/issues/new/choose</url>
-  <url type="donation">https://elementary.io/get-involved#funding</url>
-  <url type="help">https://github.com/elementary/panel-bluetooth/discussions/categories/q-a</url>
-  <url type="homepage">https://elementary.io/</url>
-  <url type="translate">https://l10n.elementary.io/projects/wingpanel/panel-bluetooth/</url>
+  <url type="bugtracker">https://github.com/oculus-desktop/os-image/issues</url>
+  <url type="help">https://oculusdesktop.com/help</url>
+  <url type="homepage">https://oculusdesktop.com/</url>
 
-  <developer id="org.elementaryos">
-    <name>elementary, Inc.</name>
+  <developer id="com.oculusdesktop">
+    <name>Oculus Desktop Project</name>
   </developer>
-  <project_group>elementary</project_group>
-  <update_contact>contact_at_elementary.io</update_contact>
+  <project_group>Oculus Desktop</project_group>
 
   <releases>
     <release version="8.0.0" date="2024-08-21" urgency="medium">
@@ -39,7 +39,7 @@
         </ul>
       </description>
       <issues>
-        <issue url="https://github.com/elementary/panel-bluetooth/issues/211">Bluetooth status icons use old namespace</issue>
+        <issue>Bluetooth status icons use old namespace</issue>
       </issues>
     </release>
 
@@ -51,7 +51,7 @@
         </ul>
       </description>
       <issues>
-        <issue url="https://github.com/elementary/panel-bluetooth/issues/203">No icon on wingpanel</issue>
+        <issue>No icon on wingpanel</issue>
       </issues>
     </release>
 
@@ -63,10 +63,10 @@
         </ul>
       </description>
       <issues>
-        <issue url="https://github.com/elementary/panel-bluetooth/issues/2">Doesn't update when setting dconf key</issue>
-        <issue url="https://github.com/elementary/panel-bluetooth/issues/124">Receive file and athorize on wing panel</issue>
-        <issue url="https://github.com/elementary/panel-bluetooth/issues/183">Update indicator icon</issue>
-        <issue url="https://github.com/elementary/panel-bluetooth/issues/188">Device's alias should be displayed if available</issue>
+        <issue>Doesn't update when setting dconf key</issue>
+        <issue>Receive file and athorize on wing panel</issue>
+        <issue>Update indicator icon</issue>
+        <issue>Device's alias should be displayed if available</issue>
       </issues>
     </release>
 
