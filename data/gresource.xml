@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <gresources>
-  <gresource prefix="/io/elementary/wingpanel/bluetooth">
+  <gresource prefix="/com/oculusdesktop/wingpanel/bluetooth">
     <file compressed="true">icons/bluetooth.svg</file>
   </gresource>
 </gresources>
