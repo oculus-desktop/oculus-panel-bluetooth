@@ -35,8 +35,7 @@ config_file = configure_file(
     configuration: config_data
 )
 
-shared_module(
-    meson.project_name(),
+plugin_sources = files(
     'src/Indicator.vala',
     'src/Services/Adapter.vala',
     'src/Services/Device.vala',
@@ -47,19 +46,36 @@ shared_module(
     'src/Widgets/Device.vala',
     'src/Widgets/DisplayWidget.vala',
     'src/Widgets/PopoverWidget.vala',
-    'src/Widgets/Symbol.vala',
+    'src/Widgets/Symbol.vala'
+)
+
+plugin_deps = [
+    dependency('glib-2.0'),
+    dependency('gobject-2.0'),
+    dependency('granite-7', version: '>=7.0.0'),
+    dependency('gtk4', version: '>=4.22'),
+    wingpanel_dep
+]
+
+shared_module(
+    meson.project_name(),
+    plugin_sources,
     config_file,
     gresource,
-    dependencies: [
-        dependency('glib-2.0'),
-        dependency('gobject-2.0'),
-        dependency('granite-7', version: '>=7.0.0'),
-        dependency('gtk4', version: '>=4.22'),
-        wingpanel_dep
-    ],
+    dependencies: plugin_deps,
     install: true,
     install_dir : wingpanel_indicatorsdir
 )
+
+# The indicator's own sources, built into a program that runs it against fake services
+test_program = executable(
+    'test-indicator',
+    plugin_sources, config_file, gresource, files('tests/indicator-test.vala'),
+    dependencies: plugin_deps,
+    build_by_default: false
+)
+
+subdir('tests')
 
 subdir('data')
 subdir('po')
