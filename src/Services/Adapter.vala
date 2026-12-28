@@ -15,23 +15,39 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-[DBus (name = "org.bluez.Adapter1")]
-public interface BluetoothIndicator.Services.Adapter : Object {
-    public abstract void remove_device (ObjectPath device) throws Error;
-    public abstract void set_discovery_filter (HashTable<string, Variant> properties) throws Error;
-    public abstract void start_discovery () throws Error;
-    public abstract void stop_discovery () throws Error;
+/*
+ * A BlueZ adapter, read from the proxy's cache. A generated interface proxy would ask BlueZ, and wait, for each
+ * property that is missing, and wait for each write.
+ */
+public class BluetoothIndicator.Services.Adapter : DBusProxy {
+    // While writes are on their way, the last one says how the adapter is going to be
+    private uint writing = 0;
+    private bool wanted;
 
-    public abstract string[] UUIDs { owned get; }
-    public abstract bool discoverable { get; set; }
-    public abstract bool discovering { get; }
-    public abstract bool pairable { get; set; }
-    public abstract bool powered { get; set; }
-    public abstract string address { owned get; }
-    public abstract string alias { owned get; set; }
-    public abstract string modalias { owned get; }
-    public abstract string name { owned get; }
-    public abstract uint @class { get; }
-    public abstract uint discoverable_timeout { get; set; }
-    public abstract uint pairable_timeout { get; set; }
+    public bool powered {
+        get {
+            var value = get_cached_property ("Powered");
+            return value != null && value.get_boolean ();
+        }
+    }
+
+    public async void set_powered (bool value) {
+        if (value == (writing > 0 ? wanted : powered)) {
+            return;
+        }
+
+        wanted = value;
+        writing++;
+        try {
+            yield call (
+                "org.freedesktop.DBus.Properties.Set",
+                new Variant ("(ssv)", "org.bluez.Adapter1", "Powered", new Variant.boolean (value)),
+                DBusCallFlags.NONE, -1, null
+            );
+        } catch (Error e) {
+            warning ("Couldn't power the adapter: %s", e.message);
+        }
+
+        writing--;
+    }
 }

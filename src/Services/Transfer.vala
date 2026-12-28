@@ -15,15 +15,51 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-[DBus (name = "org.bluez.obex.Transfer1")]
-public interface BluetoothIndicator.Services.Obex.Transfer : Object {
-    public abstract void cancel () throws GLib.Error;
-    public abstract string status { owned get; }
-    public abstract ObjectPath session { owned get; }
-    public abstract string name { owned get; }
-    public abstract string Type { owned get; }
-    public abstract uint64 time { get; }
-    public abstract uint64 size { get; }
-    public abstract uint64 transferred { get; }
-    public abstract string filename { owned get; }
+/* An obexd transfer, read from the proxy's cache: a name or file is not there for every transfer */
+public class BluetoothIndicator.Services.Obex.Transfer : DBusProxy {
+    public string? status {
+        owned get {
+            return text ("Status");
+        }
+    }
+
+    public string? session {
+        owned get {
+            return text ("Session");
+        }
+    }
+
+    public string? name {
+        owned get {
+            return text ("Name");
+        }
+    }
+
+    public string? filename {
+        owned get {
+            return text ("Filename");
+        }
+    }
+
+    public uint64 size {
+        get {
+            return number ("Size");
+        }
+    }
+
+    public uint64 transferred {
+        get {
+            return number ("Transferred");
+        }
+    }
+
+    private string? text (string property) {
+        var value = get_cached_property (property);
+        return value == null ? null : value.get_string ();
+    }
+
+    private uint64 number (string property) {
+        var value = get_cached_property (property);
+        return value == null ? 0 : value.get_uint64 ();
+    }
 }

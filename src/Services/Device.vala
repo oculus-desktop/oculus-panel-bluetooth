@@ -15,28 +15,65 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-[DBus (name = "org.bluez.Device1")]
-public interface BluetoothIndicator.Services.Device : Object {
-    public abstract void cancel_pairing () throws Error;
-    public abstract async void connect () throws Error;
-    public abstract void connect_profile (string UUID) throws Error; //vala-lint=naming-convention
-    public abstract async void disconnect () throws Error;
-    public abstract void disconnect_profile (string UUID) throws Error; //vala-lint=naming-convention
-    public abstract void pair () throws Error;
+/* A BlueZ device, read from the proxy's cache: BlueZ leaves out what a device has not told it */
+public class BluetoothIndicator.Services.Device : DBusProxy {
+    public bool connected {
+        get {
+            return flag ("Connected");
+        }
+    }
 
-    public abstract string[] UUIDs { owned get; }
-    public abstract bool blocked { get; set; }
-    public abstract bool connected { get; }
-    public abstract bool legacy_pairing { get; }
-    public abstract bool paired { get; }
-    public abstract bool trusted { get; set; }
-    public abstract int16 RSSI { get; }
-    public abstract ObjectPath adapter { owned get; }
-    public abstract string address { owned get; }
-    public abstract string alias { owned get; set; }
-    public abstract string icon { owned get; }
-    public abstract string modalias { owned get; }
-    public abstract string name { owned get; }
-    public abstract uint16 appearance { get; }
-    public abstract uint32 @class { get; }
+    public bool paired {
+        get {
+            return flag ("Paired");
+        }
+    }
+
+    public string? address {
+        owned get {
+            return text ("Address");
+        }
+    }
+
+    public string? alias {
+        owned get {
+            return text ("Alias");
+        }
+    }
+
+    public string? icon {
+        owned get {
+            return text ("Icon");
+        }
+    }
+
+    public string? modalias {
+        owned get {
+            return text ("Modalias");
+        }
+    }
+
+    public string? name {
+        owned get {
+            return text ("Name");
+        }
+    }
+
+    public async void connect_device () throws Error {
+        yield call ("Connect", null, DBusCallFlags.NONE, -1, null);
+    }
+
+    public async void disconnect_device () throws Error {
+        yield call ("Disconnect", null, DBusCallFlags.NONE, -1, null);
+    }
+
+    private bool flag (string property) {
+        var value = get_cached_property (property);
+        return value != null && value.get_boolean ();
+    }
+
+    private string? text (string property) {
+        var value = get_cached_property (property);
+        return value == null ? null : value.get_string ();
+    }
 }

@@ -211,10 +211,10 @@ public class BluetoothIndicator.Widgets.Device : Gtk.ListBoxRow {
         try {
             if (!device.connected) {
                 status_label.label = _("Connecting…");
-                yield device.connect ();
+                yield device.connect_device ();
             } else {
                 status_label.label = _("Disconnecting…");
-                yield device.disconnect ();
+                yield device.disconnect_device ();
             }
         } catch (Error e) {
             critical (e.message);

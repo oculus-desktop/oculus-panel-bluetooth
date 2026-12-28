@@ -1,5 +1,14 @@
 // Runs the Bluetooth indicator against fake BlueZ and obexd services on a private bus
 
+// How long the fakes take to answer, to show that nothing waits for them
+public class Slow {
+    public static int ms = 0;
+
+    public static void pause () {
+        Thread.usleep (AtomicInt.get (ref ms) * 1000);
+    }
+}
+
 // Granite asks the portal for the colour scheme
 [DBus (name = "org.freedesktop.portal.Settings")]
 public class FakePortal : Object {
@@ -22,7 +31,20 @@ public class FakePortal : Object {
 
 [DBus (name = "org.bluez.Adapter1")]
 public class FakeAdapter : Object {
-    public bool powered { get; set; }
+    private bool _powered;
+    [DBus (visible = false)]
+    public int writes;
+
+    public bool powered {
+        get {
+            return _powered;
+        }
+        set {
+            Slow.pause ();
+            _powered = value;
+            AtomicInt.inc (ref writes);
+        }
+    }
 }
 
 [DBus (name = "org.bluez.Device1")]
@@ -90,7 +112,12 @@ public class FakeObjects : Object {
 
 [DBus (name = "org.bluez.obex.Session1")]
 public class FakeSession : Object {
-    public string destination { owned get; default = "AA:00"; }
+    public string destination {
+        owned get {
+            Slow.pause ();
+            return "AA:00";
+        }
+    }
 }
 
 [DBus (name = "org.bluez.obex.Agent1")]
@@ -111,7 +138,7 @@ public class FakeAgent : Object {
     }
 }
 
-private const string ADAPTER = "/org/bluez/hci0";
+public const string ADAPTER = "/org/bluez/hci0";
 
 public class FakeBus : Object {
     public FakeObjects bluez = new FakeObjects ();
@@ -235,14 +262,14 @@ public class FakeBus : Object {
     }
 }
 
-private FakeBus fakes;
+public FakeBus fakes;
 private BluetoothIndicator.Indicator indicator;
 private Gtk.Widget display_widget;
-private Gtk.Widget popover;
+public Gtk.Widget popover;
 
-private delegate bool Condition ();
+public delegate bool Condition ();
 
-private void settle (uint ms = 100) {
+public void settle (uint ms = 100) {
     var loop = new MainLoop ();
     Timeout.add (ms, () => {
         loop.quit ();
@@ -251,7 +278,7 @@ private void settle (uint ms = 100) {
     loop.run ();
 }
 
-private void wait_for (Condition condition, string what) {
+public void wait_for (Condition condition, string what) {
     var deadline = get_monotonic_time () + 8 * TimeSpan.SECOND;
     while (!condition ()) {
         if (get_monotonic_time () > deadline) {
@@ -270,7 +297,7 @@ private void collect (Gtk.Widget widget, Type type, GenericArray<Gtk.Widget> int
     }
 }
 
-private GenericArray<Gtk.Widget> all (Gtk.Widget root, Type type) {
+public GenericArray<Gtk.Widget> all (Gtk.Widget root, Type type) {
     var found = new GenericArray<Gtk.Widget> ();
     collect (root, type, found);
     return found;
@@ -289,7 +316,7 @@ private Gtk.ListBox list () {
     return (Gtk.ListBox) all (popover, typeof (Gtk.ListBox))[0];
 }
 
-private BluetoothIndicator.Widgets.Device? row (string name) {
+public BluetoothIndicator.Widgets.Device? row (string name) {
     for (var i = 0; list ().get_row_at_index (i) != null; i++) {
         var found = (BluetoothIndicator.Widgets.Device) list ().get_row_at_index (i);
         if (found.device.alias == name) {
@@ -444,6 +471,7 @@ public static int main (string[] args) {
     system.exit_on_close = false;
 
     fakes = new FakeBus (bus.get_bus_address ());
+    Granite.init ();
 
     indicator = new BluetoothIndicator.Indicator (true);
     wait_for (() => indicator.visible, "the adapter");
@@ -463,6 +491,7 @@ public static int main (string[] args) {
     Test.add_func ("/bluetooth/connect", activating_a_row_connects_and_disconnects);
     Test.add_func ("/bluetooth/transfer", a_transfer_shows_its_progress);
     Test.add_func ("/bluetooth/changes", devices_come_and_go);
+    add_speed_tests ();
     Test.add_func ("/bluetooth/off", power_off_is_shown_and_kept);
     Test.add_func ("/bluetooth/no-adapter", without_an_adapter_the_indicator_hides);
 

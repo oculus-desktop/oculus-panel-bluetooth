@@ -21,6 +21,8 @@ public class BluetoothIndicator.Services.ObexManager : Object {
     public signal void transfer_active (string address);
     private GLib.DBusObjectManagerClient object_manager;
     public GLib.HashTable<BluetoothIndicator.Services.Obex.Transfer, string> active_transfers;
+    // Transfers whose session is still being looked up
+    private GenericSet<Obex.Transfer> pending = new GenericSet<Obex.Transfer> (direct_hash, direct_equal);
 
     construct {
         active_transfers = new GLib.HashTable <BluetoothIndicator.Services.Obex.Transfer, string> (GLib.direct_hash, GLib.direct_equal);
@@ -52,17 +54,13 @@ public class BluetoothIndicator.Services.ObexManager : Object {
         }
     }
 
-    //TODO: Do not rely on this when it is possible to do it natively in Vala
-    [CCode (cname="bluetooth_indicator_services_obex_transfer_proxy_get_type")]
-    extern static GLib.Type get_obex_transfer_proxy_type ();
-
     private GLib.Type object_manager_proxy_get_type (DBusObjectManagerClient manager, string object_path, string? interface_name) {
         if (interface_name == null)
             return typeof (GLib.DBusObjectProxy);
 
         switch (interface_name) {
             case "org.bluez.obex.Transfer1":
-                return get_obex_transfer_proxy_type ();
+                return typeof (BluetoothIndicator.Services.Obex.Transfer);
             default:
                 return typeof (GLib.DBusProxy);
         }
@@ -70,24 +68,45 @@ public class BluetoothIndicator.Services.ObexManager : Object {
 
     private void on_interface_added (GLib.DBusObject object, GLib.DBusInterface iface) {
         if (iface is BluetoothIndicator.Services.Obex.Transfer) {
-            unowned BluetoothIndicator.Services.Obex.Transfer transfer = (BluetoothIndicator.Services.Obex.Transfer) iface;
-            BluetoothIndicator.Services.Obex.Session session = null;
-            try {
-                session = Bus.get_proxy_sync (BusType.SESSION, "org.bluez.obex", transfer.session);
-            } catch (Error e) {
-                critical (e.message);
-            }
-            active_transfers[transfer] = session.destination;
-            ((DBusProxy) transfer).g_properties_changed.connect ((changed, invalid) => {
-                transfer_active (session.destination);
-            });
-            transfer_added (session.destination, transfer);
+            add_transfer.begin ((BluetoothIndicator.Services.Obex.Transfer) iface);
         }
+    }
+
+    /* A transfer is shown on the device at the other end of its session */
+    private async void add_transfer (Obex.Transfer transfer) {
+        pending.add (transfer);
+        string destination;
+        try {
+            var reply = yield transfer.get_connection ().call (
+                "org.bluez.obex", transfer.session, "org.freedesktop.DBus.Properties", "Get",
+                new Variant ("(ss)", "org.bluez.obex.Session1", "Destination"), new VariantType ("(v)"),
+                DBusCallFlags.NONE, -1, null
+            );
+            destination = reply.get_child_value (0).get_variant ().get_string ();
+        } catch (Error e) {
+            warning ("Couldn't read the session of a transfer: %s", e.message);
+            pending.remove (transfer);
+            return;
+        }
+
+        // Gone while its session was looked up
+        if (!pending.remove (transfer)) {
+            return;
+        }
+
+        active_transfers[transfer] = destination;
+        transfer.g_properties_changed.connect ((changed, invalid) => {
+            transfer_active (destination);
+        });
+        transfer_added (destination, transfer);
+        // It may have moved in the meantime
+        transfer_active (destination);
     }
 
     private void on_interface_removed (GLib.DBusObject object, GLib.DBusInterface iface) {
          if (iface is BluetoothIndicator.Services.Obex.Transfer) {
             unowned BluetoothIndicator.Services.Obex.Transfer transfer = (BluetoothIndicator.Services.Obex.Transfer) iface;
+            pending.remove (transfer);
             if (active_transfers.contains (transfer)) {
                 active_transfers.remove (transfer);
             }

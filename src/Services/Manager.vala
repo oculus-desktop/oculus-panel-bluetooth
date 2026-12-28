@@ -60,22 +60,15 @@ public class BluetoothIndicator.Services.ObjectManager : Object {
         retrieve_finished = true;
     }
 
-    //TODO: Do not rely on this when it is possible to do it natively in Vala
-    [CCode (cname="bluetooth_indicator_services_device_proxy_get_type")]
-    extern static GLib.Type get_device_proxy_type ();
-
-    [CCode (cname="bluetooth_indicator_services_adapter_proxy_get_type")]
-    extern static GLib.Type get_adapter_proxy_type ();
-
     private GLib.Type object_manager_proxy_get_type (DBusObjectManagerClient manager, string object_path, string? interface_name) {
         if (interface_name == null)
             return typeof (GLib.DBusObjectProxy);
 
         switch (interface_name) {
             case "org.bluez.Device1":
-                return get_device_proxy_type ();
+                return typeof (BluetoothIndicator.Services.Device);
             case "org.bluez.Adapter1":
-                return get_adapter_proxy_type ();
+                return typeof (BluetoothIndicator.Services.Adapter);
             default:
                 return typeof (GLib.DBusProxy);
         }
@@ -133,6 +126,10 @@ public class BluetoothIndicator.Services.ObjectManager : Object {
 
     public Gee.LinkedList<BluetoothIndicator.Services.Adapter> get_adapters () {
         var adapters = new Gee.LinkedList<BluetoothIndicator.Services.Adapter> ();
+        if (object_manager == null) {
+            return adapters;
+        }
+
         object_manager.get_objects ().foreach ((object) => {
             GLib.DBusInterface? iface = object.get_interface ("org.bluez.Adapter1");
             if (iface == null)
@@ -146,6 +143,10 @@ public class BluetoothIndicator.Services.ObjectManager : Object {
 
     public Gee.Collection<BluetoothIndicator.Services.Device> get_devices () {
         var devices = new Gee.LinkedList<BluetoothIndicator.Services.Device> ();
+        if (object_manager == null) {
+            return devices;
+        }
+
         object_manager.get_objects ().foreach ((object) => {
             GLib.DBusInterface? iface = object.get_interface ("org.bluez.Device1");
             if (iface == null)
@@ -202,7 +203,8 @@ public class BluetoothIndicator.Services.ObjectManager : Object {
          * properties change.  Do not set now so that global_state_changed signal will be emitted. */
         var adapters = get_adapters ();
         foreach (var adapter in adapters) {
-            adapter.powered = state;
+            // Sent in order, ahead of any disconnection below; nothing waits for the adapter
+            adapter.set_powered.begin (state);
         }
 
         if (state == false) {
@@ -210,7 +212,7 @@ public class BluetoothIndicator.Services.ObjectManager : Object {
             foreach (var device in devices) {
                 if (device.connected) {
                     try {
-                        yield device.disconnect ();
+                        yield device.disconnect_device ();
                     } catch (Error e) {
                         critical (e.message);
                     }

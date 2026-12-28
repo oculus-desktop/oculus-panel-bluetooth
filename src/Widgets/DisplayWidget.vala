@@ -19,35 +19,37 @@ public class BluetoothIndicator.Widgets.DisplayWidget : Granite.Bin {
 
         child = symbol;
 
-        object_manager.global_state_changed.connect ((state, connected) => {
-            set_icon ();
-        });
-
-        if (object_manager.has_object && object_manager.retrieve_finished) {
-            set_icon ();
-        } else {
-            object_manager.notify["retrieve-finished"].connect (set_icon);
-        }
+        // Methods rather than lambdas, which would keep the widget alive for as long as the manager
+        object_manager.global_state_changed.connect (set_icon);
+        object_manager.notify["retrieve-finished"].connect (set_icon);
+        // Whatever changes before it is shown is taken up then
+        realize.connect_after (on_realize);
+        set_icon ();
 
         var gesture_click = new Gtk.GestureClick () {
             button = Gdk.BUTTON_MIDDLE
         };
-        gesture_click.pressed.connect (() => {
-            object_manager.settings.set_boolean (
-                "enabled",
-                !object_manager.settings.get_boolean ("enabled")
-            );
-        });
+        gesture_click.pressed.connect (toggle_enabled);
 
         add_controller (gesture_click);
+    }
+
+    private void toggle_enabled () {
+        object_manager.settings.set_boolean (
+            "enabled",
+            !object_manager.settings.get_boolean ("enabled")
+        );
     }
 
     private void set_icon () {
         if (get_realized ()) {
             update_icon ();
-        } else {
-            /* When called from constructor usually not realized */
-            realize.connect_after (update_icon);
+        }
+    }
+
+    private void on_realize () {
+        if (object_manager.retrieve_finished) {
+            update_icon ();
         }
     }
 

@@ -41,7 +41,6 @@ plugin_sources = files(
     'src/Services/Device.vala',
     'src/Services/Manager.vala',
     'src/Services/ObexManager.vala',
-    'src/Services/Session.vala',
     'src/Services/Transfer.vala',
     'src/Widgets/Device.vala',
     'src/Widgets/DisplayWidget.vala',
@@ -70,7 +69,7 @@ shared_module(
 # The indicator's own sources, built into a program that runs it against fake services
 test_program = executable(
     'test-indicator',
-    plugin_sources, config_file, gresource, files('tests/indicator-test.vala'),
+    plugin_sources, config_file, gresource, files('tests/indicator-test.vala', 'tests/Stall.vala', 'tests/speed-test.vala'),
     dependencies: plugin_deps,
     build_by_default: false
 )
