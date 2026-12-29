@@ -18,9 +18,9 @@ BuildRequires:  sassc
 BuildRequires:  git
 BuildRequires:  pkgconfig(glib-2.0)
 BuildRequires:  pkgconfig(gobject-2.0)
-BuildRequires:  pkgconfig(granite-7)
+BuildRequires:  pkgconfig(granite-9)
 BuildRequires:  pkgconfig(gtk4)
-BuildRequires:  pkgconfig(wingpanel-9)
+BuildRequires:  pkgconfig(orbylispanel)
 Requires:       oculus-bluetooth-daemon
 
 BuildRequires:  dbus-daemon
@@ -52,7 +52,7 @@ xvfb-run -a -s '-screen 0 1280x800x24' dbus-run-session -- meson test -C %{_vpat
 
 %files -f com.oculusdesktop.panel.bluetooth.lang
 %license COPYING
-%{_libdir}/wingpanel-9/
+%{_libdir}/orbylispanel/
 %{_metainfodir}/com.oculusdesktop.wingpanel.bluetooth.metainfo.xml
 
 %changelog
